@@ -7,7 +7,7 @@
 
 import re
 import sys
-from typing import Dict
+from typing import Dict, List
 
 
 def read_text_from_file(filename: str) -> str:
@@ -31,16 +31,17 @@ def read_text_from_file(filename: str) -> str:
         sys.exit(1)
 
 
-def count_parts_of_speech(text: str) -> Dict[str, int]:
+def count_parts_of_speech(text: str, show_words: bool = False) -> Dict[str, any]:
     """
     Подсчитывает количество прилагательных, наречий и глаголов в тексте.
     Использует регулярные выражения для поиска окончаний, характерных для русского языка.
     
     Args:
         text: Текст для анализа
+        show_words: Если True, возвращает также списки найденных слов
         
     Returns:
-        Словарь с количеством каждой части речи
+        Словарь с количеством каждой части речи и опционально списками слов
     """
     # Приводим текст к нижнему регистру для анализа
     text_lower = text.lower()
@@ -64,17 +65,53 @@ def count_parts_of_speech(text: str) -> Dict[str, int]:
     adverbs = re.findall(adverb_pattern, text_lower)
     verbs = re.findall(verb_pattern, text_lower)
     
-    # Удаляем дубликаты для более точного подсчета уникальных слов
-    # (можно закомментировать, если нужно считать все вхождения)
-    # adjectives = list(set(adjectives))
-    # adverbs = list(set(adverbs))
-    # verbs = list(set(verbs))
-    
-    return {
+    result = {
         'прилагательные': len(adjectives),
         'наречия': len(adverbs),
         'глаголы': len(verbs)
     }
+    
+    if show_words:
+        result['прилагательные_список'] = adjectives
+        result['наречия_список'] = adverbs
+        result['глаголы_список'] = verbs
+    
+    return result
+
+
+def print_results(results: Dict[str, any], verbose: bool = False):
+    """
+    Выводит результаты анализа текста.
+    
+    Args:
+        results: Словарь с результатами анализа
+        verbose: Если True, выводит также списки найденных слов
+    """
+    print("=" * 50)
+    print("Результаты анализа текста:")
+    print("=" * 50)
+    
+    print(f"Прилагательные: {results['прилагательные']}")
+    if verbose and 'прилагательные_список' in results:
+        print(f"  Найдены: {', '.join(results['прилагательные_список'][:10])}")
+        if len(results['прилагательные_список']) > 10:
+            print(f"  ... и еще {len(results['прилагательные_список']) - 10}")
+    
+    print(f"Наречия: {results['наречия']}")
+    if verbose and 'наречия_список' in results:
+        print(f"  Найдены: {', '.join(results['наречия_список'][:10])}")
+        if len(results['наречия_список']) > 10:
+            print(f"  ... и еще {len(results['наречия_список']) - 10}")
+    
+    print(f"Глаголы: {results['глаголы']}")
+    if verbose and 'глаголы_список' in results:
+        print(f"  Найдены: {', '.join(results['глаголы_список'][:10])}")
+        if len(results['глаголы_список']) > 10:
+            print(f"  ... и еще {len(results['глаголы_список']) - 10}")
+    
+    print("=" * 50)
+    print(f"Всего найдено: {results['прилагательные'] + results['наречия'] + results['глаголы']} слов")
+    print("=" * 50)
 
 
 def main():
@@ -82,25 +119,23 @@ def main():
     Главная функция программы.
     """
     if len(sys.argv) < 2:
-        print("Использование: python word_counter.py <путь_к_файлу>")
-        print("Пример: python word_counter.py text.txt")
+        print("Использование: python word_counter.py <путь_к_файлу> [--verbose]")
+        print("Пример: python word_counter.py test_text.txt")
+        print("Опции:")
+        print("  --verbose, -v  Показать найденные слова")
         sys.exit(1)
     
     filename = sys.argv[1]
+    verbose = '--verbose' in sys.argv or '-v' in sys.argv
     
     # Читаем текст из файла
     text = read_text_from_file(filename)
     
     # Подсчитываем части речи
-    results = count_parts_of_speech(text)
+    results = count_parts_of_speech(text, show_words=verbose)
     
     # Выводим результаты
-    print("=" * 50)
-    print("Результаты анализа текста:")
-    print("=" * 50)
-    for part_of_speech, count in results.items():
-        print(f"{part_of_speech.capitalize()}: {count}")
-    print("=" * 50)
+    print_results(results, verbose=verbose)
 
 
 if __name__ == "__main__":
